@@ -1,0 +1,6 @@
+/faravel-proof
+/data/
+/.env
+*.key
+*.token
+/artifacts/

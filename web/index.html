@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <meta name="description" content="Faravel Proof — независимое приложение для регистрации и проверки SHA-256 файла в тестовом блокчейне. Файл не загружается на сервер.">
+  <title>Faravel Proof — отпечаток, которому есть время</title>
+  <link rel="icon" href="/proof/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/proof/style.css">
+  <script src="/proof/app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a href="/proof/" class="brand" aria-label="Faravel Proof — главная"><span class="brand-icon" aria-hidden="true">P<span>·</span></span><span>faravel<span class="brand-light">proof</span></span></a>
+    <nav aria-label="Основная навигация"><a href="#how">Как это работает</a><a href="#limits">О доказательстве</a></nav>
+    <span class="network"><i></i> Chain 10005 <span>· Alpha</span></span>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow"><span class="tiny-square"></span> НЕЗАВИСИМАЯ DAPP · НА ПУБЛИЧНОМ BAAS API</p>
+      <h1>Файл остаётся у вас.<br><span>Отпечаток — в блокчейне.</span></h1>
+      <p class="intro">Зафиксируйте SHA-256 файла и проверьте его спустя время.<br class="desktop"> Без кошелька, криптовалюты и регистрации.</p>
+      <div class="hero-notes"><span><b>↗</b> Только отпечаток</span><span><b>✓</b> Проверяемая запись</span><span><b>◇</b> Файл не покидает браузер</span></div>
+    </section>
+
+    <div class="workspace">
+      <section class="work-card" aria-labelledby="work-heading">
+        <div class="tabs" role="tablist" aria-label="Действие с файлом">
+          <button id="register-tab" class="tab active" role="tab" aria-selected="true" aria-controls="work-panel">Зарегистрировать</button>
+          <button id="verify-tab" class="tab" role="tab" aria-selected="false" aria-controls="work-panel" tabindex="-1">Проверить файл</button>
+        </div>
+        <div class="work-body" id="work-panel" role="tabpanel" aria-labelledby="register-tab">
+          <div class="section-heading"><span class="step-number">01</span><div><h2 id="work-heading">Выберите файл</h2><p id="work-caption">Любой формат. Содержимое останется только у вас.</p></div><span class="local-badge">ЛОКАЛЬНО</span></div>
+          <div id="proof-context" class="proof-context" hidden><strong>Проверка по ссылке</strong><span>Выберите оригинальный файл: сравним его SHA-256 с отпечатком в ссылке.</span><code id="target-digest"></code></div>
+          <label class="dropzone" id="dropzone" for="file">
+            <input id="file" type="file" aria-describedby="file-help">
+            <span class="upload-icon" aria-hidden="true">↥</span>
+            <strong id="file-title">Перетащите файл сюда</strong>
+            <span id="file-subtitle">или <span class="choose-link">выберите на устройстве</span></span>
+            <small id="file-help">Любой файл до 64 МБ · без загрузки на сервер</small>
+          </label>
+          <div class="hash-panel" id="hash-panel" hidden><div class="hash-label"><span>ОТПЕЧАТОК SHA-256</span><button id="copy-hash" class="text-button" type="button">Скопировать</button></div><code id="digest"></code></div>
+          <div class="action-row"><button class="primary" id="action" disabled>Зарегистрировать отпечаток <span aria-hidden="true">↗</span></button><button id="reset" class="text-button" hidden>Другой файл</button></div>
+          <p id="message" class="message" role="status" aria-live="polite">Подключаемся к приложению…</p>
+          <div class="privacy-note"><span aria-hidden="true">◇</span><p>Отправляется только SHA-256 — 64 шестнадцатеричных символа. Имя файла и его содержимое не передаются.</p></div>
+        </div>
+        <div class="demo-strip"><span class="demo-label">ПОПРОБУЙТЕ</span><p><a href="/proof/demo.txt" download="faravel-proof-demo.txt">Скачать тестовый файл ↓</a><span> Его отпечаток используется для демонстрационной приёмки.</span></p></div>
+      </section>
+
+      <aside class="receipt-card" aria-labelledby="receipt-heading">
+        <div class="receipt-top"><span class="eyebrow">ЗАПИСЬ В СЕТИ</span><span class="receipt-symbol" aria-hidden="true">✳</span></div>
+        <h2 id="receipt-heading">Ваше доказательство</h2>
+        <p class="receipt-description">Не сам файл. Только его отпечаток<br>и время включения в блок.</p>
+        <div class="status-box" id="status-box"><span class="status-dot"></span><div><strong id="proof-status">Ожидает файл</strong><p id="proof-description">Выберите файл, чтобы начать</p></div></div>
+        <dl class="receipt-details">
+          <div><dt>Сеть</dt><dd>Faravel · 10005</dd></div>
+          <div><dt>Зарегистрирован</dt><dd id="proof-time">—</dd></div>
+          <div><dt>Номер блока</dt><dd id="proof-block">—</dd></div>
+          <div class="detail-stack"><dt>Транзакция</dt><dd><code id="proof-tx">—</code></dd></div>
+        </dl>
+        <div id="share-panel" hidden><button id="share" class="share-button">Скопировать ссылку <span aria-hidden="true">↗</span></button><input id="share-url" aria-label="Ссылка на доказательство" readonly><p class="share-note">В ссылке только отпечаток. Сам файл передайте отдельно.</p></div>
+        <button id="refresh" class="text-button refresh" hidden>↻ Обновить состояние</button>
+        <details class="technical"><summary>Технические данные</summary><p>Контракт</p><code id="contract">Подключение…</code><p>Подписант приложения</p><code id="wallet">—</code><p>Хеш блока</p><code id="block-hash">—</code><p>Чтение через публичный BaaS RPC. Подпись создаёт независимый backend приложения.</p></details>
+        <p class="testnet-note"><span>●</span> Тестовая Alpha-сеть. Записи могут быть утрачены при её сбросе.</p>
+      </aside>
+    </div>
+
+    <section class="how" id="how">
+      <div class="section-intro"><p class="eyebrow">ПРОЗРАЧНО ПО ШАГАМ</p><h2>Три шага. Никаких аккаунтов.</h2></div>
+      <div class="steps"><article><span>01 / В БРАУЗЕРЕ</span><h3>Вычисляем отпечаток</h3><p>Браузер вычисляет SHA-256 по байтам файла. Измените хотя бы один байт — отпечаток станет другим.</p></article><article><span>02 / В БЛОКЧЕЙНЕ</span><h3>Фиксируем запись</h3><p>Backend подписывает транзакцию своим кошельком. Контракт сохраняет первый отпечаток, время и номер блока.</p></article><article><span>03 / В ЛЮБОЙ МОМЕНТ</span><h3>Проверяем совпадение</h3><p>Выберите файл ещё раз или откройте ссылку. Приложение сверит отпечаток с данными контракта.</p></article></div>
+    </section>
+    <section class="limitations" id="limits"><span class="info-icon" aria-hidden="true">i</span><div><h2>Отпечаток — не свидетельство авторства.</h2><p>Запись показывает, что определённый отпечаток был включён в блок с указанной сетевой меткой времени. Она не устанавливает личность владельца, авторство, оригинальность, истинность содержимого или юридическую силу документа. Время блока — не независимая доверенная отметка времени.</p><p id="budget-note">Новые регистрации ограничены общим суточным лимитом. Проверка существующих доказательств этот лимит не расходует.</p></div></section>
+  </main>
+  <footer><a href="/proof/" class="footer-brand">faravel<span>proof</span></a><p>Самостоятельное приложение. Не сервис инфраструктуры Faravel.</p><span>SHA-256 / CHAIN 10005</span></footer>
+</body>
+</html>

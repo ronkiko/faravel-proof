@@ -1,0 +1,4 @@
+Faravel Proof — independent DApp demonstration.
+This file stays in your browser. Only its SHA-256 digest is registered.
+Chain: 10005 (experimental Alpha network).
+This record does not prove authorship and is not legal certification.
