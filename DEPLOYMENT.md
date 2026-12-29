@@ -101,7 +101,7 @@ Machine evidence/screenshots remain under ignored `artifacts/deployment/`:
 Next action: Director opens the public URL for acceptance. No further live
 operation is required for this deployment.
 
-## Minimal interface update — local QA PASS, activation pending
+## Minimal interface update — ACTIVE, local and live QA PASS
 
 Operator-approved scope: replace only the embedded Proof frontend and update
 only `faravel-proof.service`. Keep contract, Go backend, custody, journal,
@@ -130,7 +130,44 @@ quotas, Gateway, Nginx and all other services unchanged.
   Pinned Controller Host access authenticated the current VPS2 endpoint;
   no default SSH key or trust changes.
 
-Activation uses a new immutable binary-hash generation and atomic `current`
-selection, restarting only Proof. Retain the preceding daily-quota-compatible
-generation for rollback with the same state. Live verification will read only
-existing records, not create a new registration or consume a daily slot.
+### Actual activation and verification
+
+- Separate operator confirmation authorized VPS2's bounded Proof-only update.
+  Published source `36239873dff4f16c0742d5ed7bf58f7e799a219b`; installed new
+  immutable binary generation
+  `bd1d2a7ecc9c6660371788432315a18e064d8e29603db24e12dce42d5a73ae56`.
+  Uploaded bytes and installed `source.json` verify exactly.
+- Atomically switched `/opt/faravel-proof/current` and restarted **only**
+  `faravel-proof.service`. Active PID **72031**, NRestarts **0**; both local
+  health endpoints **200**. No Nginx reload or other service restart.
+- Existing wallet, bearer, journal, quota configuration, Proof unit and both
+  Proof Nginx configs retained their exact hashes, owners, groups and modes.
+  Runtime custody and limits were not replaced. The old immutable generation
+  is retained as the daily-quota-compatible rollback target, using current
+  state; no data restoration/reset is needed.
+- Actual public Chromium desktop/mobile PASS: English default, automatic
+  existing-file lookup, copy link, deep-link read and original-file comparison,
+  rejection of a different file, Russian switch and persistence after
+  navigation, collapsed/open details without overflow, no uncaught errors,
+  no file/name upload or browser secrets. Public HTML/JS/CSS are byte-identical
+  to the locally verified source.
+- Live verification used **GET only**: no real POST, signing or new registration.
+  Shared allowance stayed **8 → 8** during browser verification. Registration,
+  pending/error branches and double-click protection were exercised only
+  against the local fixture.
+- Continuous authenticated public `eth_chainId`: **20/20 successful** sampled
+  requests across activation and browser checks, **0 observed failures**
+  (five-second sampling, not a claim about unobserved sub-second intervals).
+- Gateway PID **70053**, original start time and NRestarts **0** unchanged;
+  both Gateway health endpoints **200**. All **43** existing site/config/unit
+  hashes and served Blockchain homepage hash unchanged.
+- Proof memory **12,234,752 bytes**, observed peak **12,890,112 bytes**.
+  VPS2 available memory **472 MiB**, disk **9.9 GiB** after verification.
+
+Ignored machine evidence and screenshots: `artifacts/ui/` (local fixture) and
+`artifacts/ui-deployment/` (preflight, activation, public assets, browser,
+continuous RPC and before/after host snapshots). No application files or
+credentials from these directories are committed.
+
+Next — Director: review https://dapps.faravel.app/proof/ for acceptance.
+No further live action is needed.
