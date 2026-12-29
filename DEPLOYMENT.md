@@ -1,4 +1,9 @@
-# Public deployment candidate
+# Public deployment — PASS
+
+**Acceptance URL:** https://dapps.faravel.app/proof/
+
+**Source:** https://github.com/ronkiko/faravel-proof (branch `rc3`).
+Deployment is complete; Director acceptance remains a separate action.
 
 Operator-authorized scope: independent repository and VPS2 deployment at
 https://dapps.faravel.app/proof/, existing contract and signer, protected custody,
@@ -7,6 +12,7 @@ https://dapps.faravel.app/proof/, existing contract and signer, protected custod
 ## Local QA
 
 - `go test -race ./...`: PASS (18 tests).
+- `go test ./...` with CGO disabled: PASS (same production signing implementation).
 - `go vet ./...`: PASS.
 - `node --check web/app.js`: PASS.
 - Isolated actual Nginx routing/syntax check: PASS; unrelated routes not forwarded.
@@ -29,3 +35,68 @@ Existing Public generation 9944c4828c026d89. Pre-deployment resources:
 Deployment must use the reviewed [owned-object procedure](deploy/README.md).
 Original local demo evidence in ACCEPTANCE.md remains historical and does not
 describe the public daily quota.
+
+## Actual deployment evidence
+
+- Exact application source `76dbd75` (full commit in installed `source.json`);
+  static binary SHA-256:
+  `1b0088836b42ec0d5c78f5d984817f47ab863d16cfe1fcdf53c17f30d964b831`.
+- Independent `faravel-proof.service` enabled/active, dedicated unprivileged
+  account, backend bound only to `127.0.0.1:8095`.
+- New independent Nginx vhost and Let's Encrypt certificate for
+  `dapps.faravel.app`, valid through **2027-03-29**. Existing renewal timer
+  enabled; retained webroot challenge route and lineage-scoped deploy hook.
+- Two graceful Nginx reloads, no Nginx or Gateway restart. An immediate TLS
+  probe raced asynchronous reload completion and briefly saw the old default
+  certificate; subsequent independent public HTTPS/browser checks passed.
+  No certificate-verification bypass was used.
+- Wallet and bearer stored root-only (0700 directory / 0600 files), exposed
+  read-only to the dedicated service through systemd credentials. Journal and
+  RPC budget are 0600 in the service-owned 0700 state directory.
+- Original local writer stopped before custody transfer. Existing deployment
+  and proof history retained. No new contract, wallet, funding or key rotation.
+  Temporary uploaded secret copies removed. A verified 0600 off-host custody
+  and state archive is retained in protected operator storage, outside Git.
+
+### Browser and real transaction
+
+Actual Chromium desktop 1440 px and mobile 390 px: PASS, no overflow or
+uncaught JS exceptions. HTTPS assets, deep links, local SHA-256, matching and
+changed-file checks, sharing, same-origin requests and no browser secrets/file
+upload: PASS.
+
+1. Existing demo proof read and duplicate POST: daily allowance stayed **10**.
+2. Exactly **one** new fingerprint registered through an actual browser click:
+   `0x169d0132b1536c825b2289530f471465efb13ce6578850dc9ef86ed5135bd2e0`.
+3. Transaction:
+   `0xe8f7254e6b836c3293d46f0200fbe84b20f3cca32a37de633b64cfbfbb92e694`.
+   Canonical block **10356**, hash
+   `0x72e2d4fc6e216fe7780d41e98bc816cd01fb7ba3b57b6d101e9f2f90b53b4507`.
+4. Independent ordinary public BaaS receipt/transaction readback:
+   `status=0x1`, `effectiveGasPrice=0x0`, `gasUsed=0xbc5b`,
+   signer/contract/chain/calldata match; nonce **2**, no resend.
+5. New-registration allowance **10 → 9**; subsequent reads, share-link checks
+   and duplicate POST kept it at **9**. It resets at 00:00 UTC.
+
+### VPS2 and existing Gateway
+
+- **60/60** continuous authenticated public RPC `eth_chainId` requests
+  succeeded across installation, both Nginx reloads and live browser registration.
+  **0** observed failures (five-second sampling, not a claim of zero unobserved
+  sub-second gaps).
+- Gateway PID **70053**, original start timestamp and `NRestarts=0` unchanged.
+  Existing `/health/live` and `/health/ready`: **200 / 200**.
+- All **43** snapshotted existing site/config/unit file hashes unchanged;
+  served Blockchain homepage hash unchanged. Public generation remains
+  `9944c4828c026d89`.
+- After verification: **477 MiB available RAM**, **9.9 GiB available disk**;
+  load average `0.00, 0.02, 0.00`. Proof cgroup memory about **12.5 MiB**,
+  observed peak **14.5 MiB**, four tasks, about **0.24 CPU-seconds** total.
+  Hard limits: **128 MiB RAM**, **25% of one CPU**, no service swap.
+
+Machine evidence/screenshots remain under ignored `artifacts/deployment/`:
+`browser-existing/`, `browser-new/`, `independent-receipt.json`,
+`rpc-continuity.json`, `host-before.json`, `host-after.json`.
+
+Next action: Director opens the public URL for acceptance. No further live
+operation is required for this deployment.

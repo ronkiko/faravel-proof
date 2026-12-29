@@ -1,0 +1,7 @@
+#!/bin/sh
+# Certbot deploy hook: only the independent Proof certificate lineage.
+set -eu
+if [ "${RENEWED_LINEAGE:-}" = /etc/letsencrypt/live/dapps.faravel.app ]; then
+    /usr/sbin/nginx -t
+    /usr/bin/systemctl reload nginx
+fi

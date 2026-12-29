@@ -1,7 +1,7 @@
 """Bounded Chromium acceptance via CDP. Python standard library only.
 
 Default: read-only existing proof checks.
---register: ONE explicit click, only if the demo slot is unused. Never retries.
+--register: ONE explicitly authorized click for an absent digest. Never retries.
 No credentials are read by this script or given to Chromium.
 """
 import argparse
@@ -119,7 +119,7 @@ class CDP:
         path.write_bytes(base64.b64decode(result["data"]))
 
 
-def run(register, base, output):
+def run(register, base, output, selected_file):
     base = base.rstrip("/")
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="proof-chrome-", dir="/tmp/opencode", ignore_cleanup_errors=True) as profile:
@@ -149,12 +149,13 @@ def run(register, base, output):
             c.wait("typeof ready !== 'undefined' && ready && !busy")
             c.screenshot(output / "01-desktop.png")
             assert c.js("document.documentElement.scrollWidth <= innerWidth"), "desktop overflow"
-            digest = "0x" + hashlib.sha256((ROOT / "web/demo.txt").read_bytes()).hexdigest()
-            c.file(ROOT / "web/demo.txt")
+            digest = "0x" + hashlib.sha256(selected_file.read_bytes()).hexdigest()
+            c.file(selected_file)
             c.wait(f"digest === {json.dumps(digest)} && !busy && lastProof !== null")
             assert c.js("digest") == digest, "browser/server SHA-256 mismatch"
             if register:
-                assert c.js("remaining === 1 && lastProof.status === 'absent'"), "refusing repeated live registration"
+                assert c.js("remaining > 0 && lastProof.status === 'absent'"), "refusing repeated live registration"
+                initial_remaining = c.js("remaining")
                 c.js("document.getElementById('action').click()")
                 c.wait("lastProof && ['pending','uncertain','registered'].includes(lastProof.status)")
                 c.screenshot(output / "02-pending.png")
@@ -170,6 +171,11 @@ def run(register, base, output):
               return {{status:r.status,proof:await r.json()}};
             }})()""")
             assert duplicate["status"] == 200 and duplicate["proof"]["txHash"] == evidence["proof"]["txHash"], duplicate
+            budget = c.js("(async()=>await (await fetch('/proof/api/config')).json())()")
+            if register:
+                assert budget["remaining"] == initial_remaining - 1, budget
+            evidence["remainingAfterReadAndDuplicate"] = budget["remaining"]
+            evidence["dailyLimit"] = budget["dailyLimit"]
             c.js("document.getElementById('share').click()")
             c.wait("!document.getElementById('share-url').hidden")
             link = c.js("document.getElementById('share-url').value")
@@ -177,7 +183,7 @@ def run(register, base, output):
             evidence["shareLink"] = link
             c.call("Page.navigate", url=link)
             c.wait("typeof ready !== 'undefined' && ready && !busy && lastProof?.status === 'registered'")
-            c.file(ROOT / "web/demo.txt")
+            c.file(selected_file)
             c.wait("digest === target && !busy")
             assert "совпадает" in c.js("document.getElementById('message').textContent")
             c.js("selectFile(new File(['different bytes'], 'changed.txt'))")
@@ -219,5 +225,6 @@ if __name__ == "__main__":
     parser.add_argument("--register", action="store_true", help="one explicitly authorized browser registration")
     parser.add_argument("--base-url", default="http://127.0.0.1:8095/proof")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts/acceptance")
+    parser.add_argument("--file", type=Path, default=ROOT / "web/demo.txt")
     args = parser.parse_args()
-    run(args.register, args.base_url, args.output_dir)
+    run(args.register, args.base_url, args.output_dir, args.file.resolve())
