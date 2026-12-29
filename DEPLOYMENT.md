@@ -100,3 +100,37 @@ Machine evidence/screenshots remain under ignored `artifacts/deployment/`:
 
 Next action: Director opens the public URL for acceptance. No further live
 operation is required for this deployment.
+
+## Minimal interface update — local QA PASS, activation pending
+
+Operator-approved scope: replace only the embedded Proof frontend and update
+only `faravel-proof.service`. Keep contract, Go backend, custody, journal,
+quotas, Gateway, Nginx and all other services unchanged.
+
+- One file/drop area, automatic lookup, explicit registration only for a
+  successfully checked absent fingerprint, copy link for a confirmed record.
+- English default and complete Russian localization; saved language choice,
+  immediate retranslation of active results/errors/dates. Technical data is
+  collapsed; the Alpha reset warning remains visible.
+- No new runtime dependencies, fonts, external requests or build toolchain.
+- Local Chromium fixture: **37 checks PASS**, including drag/drop, deep links,
+  matching/changed files, copy fallback, localization/persistence, quota
+  exhaustion, read/send failures, duplicate-click prevention, uncertain-send
+  safety, polling deadline, stale asynchronous results, hostile/long filenames,
+  and 320/390/768 px layouts. **No real transactions**.
+- `go test -race ./...`, `CGO_ENABLED=0 go vet -trimpath ./...`,
+  `node --check web/app.js`, static Linux build and diff whitespace check PASS.
+  Used an isolated writable Go cache because the default cache had inaccessible
+  entries; serialized the static build after concurrent builds exhausted the
+  local disk. No unrelated cache/data was removed.
+- VPS2 preflight: Proof healthy, previous binary
+  `1b0088836b42ec0d5c78f5d984817f47ab863d16cfe1fcdf53c17f30d964b831`;
+  Gateway PID **70053**, NRestarts **0**, both health endpoints **200**.
+  Captured **43** existing site/config/unit hashes and served homepage hash.
+  Pinned Controller Host access authenticated the current VPS2 endpoint;
+  no default SSH key or trust changes.
+
+Activation uses a new immutable binary-hash generation and atomic `current`
+selection, restarting only Proof. Retain the preceding daily-quota-compatible
+generation for rollback with the same state. Live verification will read only
+existing records, not create a new registration or consume a daily slot.

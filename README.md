@@ -19,7 +19,27 @@ Go 1.26, pinned dependencies in `go.mod` / `go.sum`:
 make build test
 go vet ./...
 node --check web/app.js
+python3 scripts/ui_check.py
 ```
+
+The UI check uses installed Chromium and Python's standard library, with a
+localhost-only API fixture. It never accesses custody, the real chain or a live
+writer. Screenshots and machine evidence go into ignored `artifacts/ui/`.
+
+## Interface
+
+One file area automatically checks the fingerprint. Existing records offer a
+copyable link; absent records offer one explicit registration button. There
+are no separate checking/registration modes. Files remain local (64 MiB max).
+Technical data and detailed limitations are collapsed by default; the Alpha
+reset warning remains visible.
+
+English is the default. The compact EN/RU control translates the whole UI,
+including active results, errors and dates, and persists only the language in
+browser local storage. The app still works if storage is unavailable.
+Share links preserve the original-file comparison: a record found from a link
+is not presented as a matching file until the selected file matches.
+Pending/uncertain registration is never automatically resent.
 
 Solidity compilation is not needed to build the app; the ABI and bytecode
 are embedded in `contract.json`. The original compiler is solc 0.8.35

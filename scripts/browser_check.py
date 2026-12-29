@@ -147,6 +147,8 @@ def run(register, base, output, selected_file):
             c.call("Emulation.setDeviceMetricsOverride", width=1440, height=1150, deviceScaleFactor=1, mobile=False)
             c.call("Page.navigate", url=base + "/")
             c.wait("typeof ready !== 'undefined' && ready && !busy")
+            assert c.js("document.documentElement.lang") == "en", "English is not the default"
+            initial_remaining = c.js("remaining")
             c.screenshot(output / "01-desktop.png")
             assert c.js("document.documentElement.scrollWidth <= innerWidth"), "desktop overflow"
             digest = "0x" + hashlib.sha256(selected_file.read_bytes()).hexdigest()
@@ -164,20 +166,23 @@ def run(register, base, output, selected_file):
                 assert c.js("lastProof.status === 'registered'"), "test fingerprint is not registered"
             evidence = {"result": "PASS", "digest": digest, "proof": c.js("lastProof"), "registeredThisRun": register}
             c.screenshot(output / "03-registered.png")
-            # An explicit duplicate request must only read, never sign/send again.
-            duplicate = c.js(f"""(async()=>{{
-              const r=await fetch('/proof/api/proofs/{digest}',{{method:'POST',
-                headers:{{'Content-Type':'application/json','X-Proof-Request':'1'}},body:'{{}}'}});
-              return {{status:r.status,proof:await r.json()}};
-            }})()""")
-            assert duplicate["status"] == 200 and duplicate["proof"]["txHash"] == evidence["proof"]["txHash"], duplicate
+            # Only explicitly authorized registration runs exercise duplicate POST.
+            if register:
+                duplicate = c.js(f"""(async()=>{{
+                  const r=await fetch('/proof/api/proofs/{digest}',{{method:'POST',
+                    headers:{{'Content-Type':'application/json','X-Proof-Request':'1'}},body:'{{}}'}});
+                  return {{status:r.status,proof:await r.json()}};
+                }})()""")
+                assert duplicate["status"] == 200 and duplicate["proof"]["txHash"] == evidence["proof"]["txHash"], duplicate
             budget = c.js("(async()=>await (await fetch('/proof/api/config')).json())()")
             if register:
                 assert budget["remaining"] == initial_remaining - 1, budget
+            else:
+                assert budget["remaining"] == initial_remaining, budget
             evidence["remainingAfterReadAndDuplicate"] = budget["remaining"]
             evidence["dailyLimit"] = budget["dailyLimit"]
             c.js("document.getElementById('share').click()")
-            c.wait("!document.getElementById('share-url').hidden")
+            c.wait("['copied','copyManual'].includes(note)")
             link = c.js("document.getElementById('share-url').value")
             assert link == f"{base}/p/{digest}", link
             evidence["shareLink"] = link
@@ -185,16 +190,27 @@ def run(register, base, output, selected_file):
             c.wait("typeof ready !== 'undefined' && ready && !busy && lastProof?.status === 'registered'")
             c.file(selected_file)
             c.wait("digest === target && !busy")
-            assert "совпадает" in c.js("document.getElementById('message').textContent")
+            assert c.js("state") == "matched"
             c.js("selectFile(new File(['different bytes'], 'changed.txt'))")
-            c.wait("document.getElementById('proof-status').textContent === 'Файл не совпадает'")
+            c.wait("state === 'mismatch'")
             assert c.js("document.getElementById('action').disabled"), "mismatch registration enabled"
             evidence["mismatchRejected"] = True
             c.screenshot(output / "04-mismatch.png")
+            c.js("document.getElementById('language').click()")
+            assert c.js("document.documentElement.lang") == "ru"
+            assert c.js("document.getElementById('proof-status').textContent") == "Файл не совпадает"
+            c.call("Page.navigate", url=link)
+            c.wait("typeof ready !== 'undefined' && ready && !busy && lastProof?.status === 'registered'")
+            assert c.js("document.documentElement.lang") == "ru", "language not persisted"
+            c.file(selected_file)
+            c.wait("state === 'matched' && !busy")
+            evidence["languageSwitchAndPersistence"] = True
             c.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
             c.screenshot(output / "05-mobile.png")
             assert c.js("document.documentElement.scrollWidth <= innerWidth"), "mobile overflow"
             evidence["desktopAndMobileNoOverflow"] = True
+            c.js("document.getElementById('technical').open = true")
+            assert c.js("document.documentElement.scrollWidth <= innerWidth"), "technical details overflow"
             requests = [e["params"]["request"] for e in c.events if e.get("method") == "Network.requestWillBeSent"]
             for r in requests:
                 assert r["url"].startswith(base + "/"), r["url"]

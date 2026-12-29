@@ -4,3 +4,4 @@
 *.key
 *.token
 /artifacts/
+__pycache__/
